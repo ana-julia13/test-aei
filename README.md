@@ -26,7 +26,7 @@ python3 plot_elementos.py    # gráficos de todos os satélites (precisa de nump
 | `simulacao.in` | exemplo de entrada (sistema de Júpiter do `ips_mas_pra_aei_jup.f`) |
 | `plot_elementos.py` | gera 3 imagens por satélite: `NOME_osc.png`, `NOME_geo.png` e `NOME_comparacao.png` |
 | `compara_codigos.py` | compara os osculadores do nbody, do NLSN (`saida3.dat`+`saida4.dat`) e do Mercury (`.aei`) |
-| `angulos_ressonantes.py` | ângulos críticos de uma ressonância p:q de ordem 1 a 4 (tabelas B.4, B.8, B.12, B.16 de Murray & Dermott) |
+| `angulos_ressonantes.py` | ângulos críticos de uma ressonância p:q de ordem 0 a 4 (tabela 4D0 e tabelas B.4, B.8, B.12, B.16 de Murray & Dermott) |
 | `angulo_ressonante_analise.py` | plota só os ângulos escolhidos (ex. `4D4.1`) e dá o período de oscilação e a amplitude de cada um |
 
 ## O arquivo `.in`

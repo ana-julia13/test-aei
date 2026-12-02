@@ -3,18 +3,19 @@ entre dois satelites, usando os arquivos gerados pelo nbody
 (NOME_geo.dat e/ou NOME_osc.dat).
 
 Os argumentos sao os da parte direta da expansao da funcao perturbadora
-de Murray & Dermott (tabelas B.4, B.8, B.12 e B.16), para ressonancias de
-ordem 1 a 4:
+de Murray & Dermott (tabela 4D0 e tabelas B.4, B.8, B.12 e B.16), para
+ressonancias de ordem 0 a 4:
 
     phi = j*lambda' + (k - j)*lambda + (combinacao de varpi, varpi', Omega, Omega')
 
 com  j = p,  k = p - q  (ordem).  Sem linha = satelite INTERNO,
-com linha (') = satelite EXTERNO.
+com linha (') = satelite EXTERNO.  Ordem 0 = coorbital (1:1): phi = j*lambda' - j*lambda + ...
 
 Uso:
     python3 angulos_ressonantes.py 73:69 Thebe Io
     python3 angulos_ressonantes.py 2:1 Metis Io --tipo osc --dias 2000 --centro 0
     python3 angulos_ressonantes.py 73:69 Thebe Io --ids 4D4.1 4D4.9
+    python3 angulos_ressonantes.py 1:1 Sat1 Sat2         (ordem 0, angulos 4D0.x)
     python3 angulos_ressonantes.py                 (pergunta a ressonancia e os satelites)
 
     - a ordem dos satelites nao importa: o interno e' escolhido pelo semieixo;
@@ -47,6 +48,25 @@ COR = "#2a78d6"
 #   Omega  = nodo do INTERNO           Omega' = nodo do EXTERNO
 # ---------------------------------------------------------------------------
 TABELAS = {
+    # Tabela 4D0 - ordem zero (coorbitais, p = q)
+    0: {
+        "4D0.1":  ( 0,  0,  0,  0),
+        "4D0.2":  (-1,  1,  0,  0),
+        "4D0.3":  ( 0,  0, -1,  1),
+        "4D0.4":  (-2,  2,  0,  0),
+        "4D0.5":  ( 2,  0, -2,  0),
+        "4D0.6":  ( 1,  1, -2,  0),
+        "4D0.7":  ( 0,  2, -2,  0),
+        "4D0.8":  ( 2,  0, -1, -1),
+        "4D0.9":  (-1,  1,  1, -1),
+        "4D0.10": (-1,  1, -1,  1),
+        "4D0.11": ( 1,  1, -1, -1),
+        "4D0.12": ( 0,  2, -1, -1),
+        "4D0.13": ( 2,  0,  0, -2),
+        "4D0.14": ( 1,  1,  0, -2),
+        "4D0.15": ( 0,  2,  0, -2),
+        "4D0.16": ( 0,  0, -2,  2),
+    },
     # Tabela B.4 - primeira ordem
     1: {
         "4D1.1":  (-1,  0,  0,  0),
@@ -145,9 +165,9 @@ def le_ressonancia(texto):
     if p < q:
         p, q = q, p
     k = p - q
-    if not 1 <= k <= 4:
-        raise SystemExit(f"{p}:{q} e' de ordem {k}; so' tenho as tabelas de ordem 1 a 4.")
-    if math.gcd(p, q) > 1:
+    if not 0 <= k <= 4:
+        raise SystemExit(f"{p}:{q} e' de ordem {k}; so' tenho as tabelas de ordem 0 a 4.")
+    if k > 0 and math.gcd(p, q) > 1:
         print(f"Obs.: {p}:{q} nao esta' na forma reduzida "
               f"({p // math.gcd(p, q)}:{q // math.gcd(p, q)}); uso j = {p}, ordem {k} como pedido.")
     return p, q, k
