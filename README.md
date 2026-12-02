@@ -100,9 +100,8 @@ python3 angulo_ressonante_analise.py                          # pergunta tudo
 python3 angulo_ressonante_analise.py 73:69 Thebe Io --ids 4D4.1 --centro 0 --dias 2000
 ```
 
-Mostra a lista de ângulos da ordem e pergunta qual(is) você quer (`4D4.1`, ou só `1`).
-Para cada um, diz no terminal e no gráfico se ele **libra** (centro, amplitude e
-período) ou **circula** (período de circulação). Salva
+Pergunta qual(is) ângulo(s) você quer (`4D4.1`, ou só `1`) e plota só esses.
+Para cada um, diz no terminal e no gráfico se ele **libra** (amplitude e período) ou **circula** (período de circulação). Salva
 `ress_P_Q_INTERNO_EXTERNO_IDS_geo.png` / `_osc.png`.
 
 ## Física e unidades

@@ -23,8 +23,7 @@ Uso:
 Como o periodo e a amplitude sao calculados:
     - o angulo e' "desenrolado" (sem os saltos de 360 graus);
     - se ele fica dentro de uma faixa menor que 360 graus, LIBRA:
-        centro    = media circular do angulo,
-        amplitude = (maximo - minimo)/2 em torno do centro,
+        amplitude = (maximo - minimo)/2 do angulo,
         periodo   = pico dominante do espectro (FFT) da oscilacao;
     - se ele avanca/recua mais de 360 graus no intervalo, CIRCULA:
         periodo de circulacao = 360 / |taxa media| (ajuste linear);
@@ -48,7 +47,6 @@ from angulos_ressonantes import (TABELAS, TITULO_TIPO, angulos, argumento_texto,
                                  carrega, le_ressonancia)
 
 COR = "#2a78d6"
-COR_LINHA = "#d62a2a"
 
 
 # ---------------------------------------------------------------------------
@@ -142,10 +140,7 @@ def analisa(t, phi):
 def texto_resultado(r, centro):
     """Texto curto (para o grafico) e longo (para o terminal)."""
     if r["regime"] == "libracao":
-        c = float(embrulha(r["centro"], centro))
-        if round(c, 1) == -180.0:        # -180 e 180 sao o mesmo angulo; mostra 180
-            c = 180.0
-        linhas = [f"Libra em torno de {c:.1f}°",
+        linhas = ["Libra",
                   f"Amplitude = {r['amplitude']:.2f}°"]
         if r["periodo"]:
             linhas.append(f"Período = {r['periodo']:.4g} dias ({r['periodo'] / 365.25:.4g} anos)")
@@ -175,11 +170,6 @@ def figura(t, res, analises, p, q, k, interno, externo, tipo, tmax, centro, arqu
     for ax, (id_, phi) in zip(axes, res.items()):
         r = analises[id_]
         ax.scatter(t, phi, s=0.8, c=COR, alpha=0.7, linewidths=0)
-        if r["regime"] == "libracao":
-            for v, estilo in ((r["centro"], "-"),
-                              (r["centro"] + r["amplitude"], "--"),
-                              (r["centro"] - r["amplitude"], "--")):
-                ax.axhline(float(embrulha(v, centro)), color=COR_LINHA, ls=estilo, lw=0.9, alpha=0.8)
         ax.text(0.01, 0.97, "\n".join(texto_resultado(r, centro)), transform=ax.transAxes,
                 va="top", ha="left", fontsize=8.5,
                 bbox=dict(boxstyle="round", facecolor="white", alpha=0.85, edgecolor="0.7"))
@@ -231,9 +221,6 @@ def main():
     if a.ids:
         ids = normaliza_ids(a.ids, k)
     else:
-        print(f"\nAngulos disponiveis (ordem {k}),  φ = {p}λ' − {q}λ + ...:")
-        for id_ in TABELAS[k]:
-            print(f"   {id_:7s} ...{argumento_texto(id_, k)}")
         ids = normaliza_ids([input("Qual(is) angulo(s)? (ex. 4D4.1, ou 1; varios separados por espaco): ")], k)
 
     if a.centro is None:
