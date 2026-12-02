@@ -13,13 +13,17 @@ com linha (') = satelite EXTERNO.
 
 Uso:
     python3 angulos_ressonantes.py 73:69 Thebe Io
-    python3 angulos_ressonantes.py 2:1 Metis Io --tipo osc --tmax 2000
+    python3 angulos_ressonantes.py 2:1 Metis Io --tipo osc --dias 2000 --centro 0
     python3 angulos_ressonantes.py 73:69 Thebe Io --ids 4D4.1 4D4.9
     python3 angulos_ressonantes.py                 (pergunta a ressonancia e os satelites)
 
     - a ordem dos satelites nao importa: o interno e' escolhido pelo semieixo;
     - --tipo geo | osc | ambos  (padrao: ambos, se os arquivos existirem);
-    - --ids escolhe so' alguns angulos (padrao: todos da ordem).
+    - --ids escolhe so' alguns angulos (padrao: todos da ordem);
+    - --centro 0   -> eixo de -180 a 180 (0 no meio: 90, 0, -90);
+      --centro 180 -> eixo de 0 a 360 (180 no meio: 360, 180, 0);
+    - --dias N plota so' os N primeiros dias da simulacao (padrao: tudo).
+    Se --centro ou --dias nao forem dados, o programa pergunta no inicio.
 
 Salva ress_P_Q_INTERNO_EXTERNO_TIPO.png (nao abre janela).
 """
@@ -156,8 +160,9 @@ def carrega(pasta, nome, tipo):
     return np.loadtxt(arq, comments="#", ndmin=2)
 
 
-def angulos(d_in, d_ex, p, q, k, ids):
-    """Calcula os angulos criticos (graus, em [0, 360))."""
+def angulos(d_in, d_ex, p, q, k, ids, centro=180):
+    """Calcula os angulos criticos em graus:
+    centro=180 -> [0, 360);  centro=0 -> [-180, 180)."""
     n = min(len(d_in), len(d_ex))
     d_in, d_ex = d_in[:n], d_ex[:n]
     if not np.allclose(d_in[:, 0], d_ex[:, 0]):
@@ -175,7 +180,10 @@ def angulos(d_in, d_ex, p, q, k, ids):
     for id_ in ids:
         cw, cwl, co, col = TABELAS[k][id_]
         phi = base + cw * varpi + cwl * varpil + co * Om + col * Oml
-        res[id_] = np.mod(phi, 360.0)
+        if centro == 0:
+            res[id_] = np.mod(phi + 180.0, 360.0) - 180.0
+        else:
+            res[id_] = np.mod(phi, 360.0)
     return t, res
 
 
@@ -190,7 +198,7 @@ def argumento_texto(id_, k):
     return s
 
 
-def figura(t, res, p, q, k, interno, externo, tipo, tmax, arquivo):
+def figura(t, res, p, q, k, interno, externo, tipo, tmax, arquivo, centro=180):
     n = len(res)
     ncol = 4 if n > 3 else n
     nlin = math.ceil(n / ncol)
@@ -201,8 +209,12 @@ def figura(t, res, p, q, k, interno, externo, tipo, tmax, arquivo):
     for ax, (id_, phi) in zip(axes, res.items()):
         ax.scatter(t, phi, s=0.8, c=COR, alpha=0.7, linewidths=0)
         ax.set_title(f"{id_}:  …{argumento_texto(id_, k)}", fontsize=9)
-        ax.set_ylim(0, 360)
-        ax.set_yticks([0, 90, 180, 270, 360])
+        if centro == 0:
+            ax.set_ylim(-180, 180)
+            ax.set_yticks([-180, -90, 0, 90, 180])
+        else:
+            ax.set_ylim(0, 360)
+            ax.set_yticks([0, 90, 180, 270, 360])
         ax.set_xlim(t.min(), tmax if tmax is not None else t.max())
         ax.grid(True, linestyle="--", alpha=0.5)
     for ax in axes[n:]:
@@ -228,7 +240,10 @@ def main():
                     help="elementos usados (padrao: ambos)")
     ap.add_argument("--ids", nargs="+", help="so' esses angulos, ex.: 4D4.1 4D4.9")
     ap.add_argument("--pasta", default=".", help="pasta com os .dat (padrao: .)")
-    ap.add_argument("--tmax", type=float, default=None, help="tempo maximo no grafico (dias)")
+    ap.add_argument("--dias", "--tmax", dest="dias", type=float, default=None,
+                    help="numero de dias a plotar, contados do inicio (padrao: pergunta; Enter = tudo)")
+    ap.add_argument("--centro", type=int, choices=[0, 180], default=None,
+                    help="0: eixo -180..180 | 180: eixo 0..360 (padrao: pergunta)")
     a = ap.parse_args()
 
     # pergunta o que faltar
@@ -238,6 +253,24 @@ def main():
         a.satelites = input("Os dois satelites (ex. Thebe Io): ").split()
         if len(a.satelites) != 2:
             raise SystemExit("Preciso de exatamente dois satelites.")
+    if a.centro is None:
+        r = input("Centro do grafico: [0] -180 a 180 (0 no meio)  ou  [180] 0 a 360 (180 no meio)? "
+                  "(Enter = 180): ").strip()
+        if r in ("", "180"):
+            a.centro = 180
+        elif r == "0":
+            a.centro = 0
+        else:
+            raise SystemExit(f"Opcao invalida: '{r}'. Use 0 ou 180.")
+    if a.dias is None:
+        r = input("Numero de dias para plotar (Enter = tudo): ").strip()
+        if r:
+            try:
+                a.dias = float(r.replace(",", "."))
+            except ValueError:
+                raise SystemExit(f"Numero de dias invalido: '{r}'")
+    if a.dias is not None and a.dias <= 0:
+        raise SystemExit("O numero de dias tem que ser positivo.")
 
     p, q, k = le_ressonancia(a.ressonancia)
 
@@ -262,12 +295,17 @@ def main():
         # interno = menor semieixo medio
         if np.mean(d1[:, 1]) > np.mean(d2[:, 1]):
             s1, s2, d1, d2 = s2, s1, d2, d1
-        if a.tmax is not None:
-            d1, d2 = d1[d1[:, 0] <= a.tmax], d2[d2[:, 0] <= a.tmax]
+        tmax = None
+        if a.dias is not None:
+            tmax = d1[0, 0] + a.dias          # N dias a partir do inicio da simulacao
+            d1, d2 = d1[d1[:, 0] <= tmax], d2[d2[:, 0] <= tmax]
+            if len(d1) == 0 or len(d2) == 0:
+                print(f"Pulando {tipo}: nenhum ponto nos primeiros {a.dias:g} dias")
+                continue
 
-        t, res = angulos(d1, d2, p, q, k, ids)
+        t, res = angulos(d1, d2, p, q, k, ids, a.centro)
         arq = os.path.join(a.pasta, f"ress_{p}_{q}_{s1}_{s2}_{tipo}.png")
-        figura(t, res, p, q, k, s1, s2, tipo, a.tmax, arq)
+        figura(t, res, p, q, k, s1, s2, tipo, tmax, arq, a.centro)
         feito = True
 
     if not feito:
