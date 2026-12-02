@@ -140,8 +140,7 @@ def analisa(t, phi):
 def texto_resultado(r, centro):
     """Texto curto (para o grafico) e longo (para o terminal)."""
     if r["regime"] == "libracao":
-        linhas = ["Libra",
-                  f"Amplitude = {r['amplitude']:.2f}°"]
+        linhas = [f"Amplitude = {r['amplitude']:.2f}°"]
         if r["periodo"]:
             linhas.append(f"Período = {r['periodo']:.4g} dias ({r['periodo'] / 365.25:.4g} anos)")
         else:
